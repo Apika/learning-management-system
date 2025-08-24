@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Học Viên</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow-x: hidden; }
+        .chat-messages { max-height: 400px; overflow-y: auto; }
+        .document-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+        .sidebar-item:hover { background-color: rgba(59, 130, 246, 0.1); }
+        .message-bubble { max-width: 80%; word-wrap: break-word; }
+        .admin-message { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .user-message { background: linear-gradient(135deg, #10b981, #059669); }
+        .login-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .transition-all { transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen login-bg flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <i class="fas fa-graduation-cap text-5xl text-blue-600 mb-4"></i>
+                <h1 class="text-3xl font-bold text-gray-800">Hệ Thống Học Tập</h1>
+                <p class="text-gray-600 mt-2">Đăng nhập để tiếp tục</p>
+            </div>
+
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tên đăng nhập</label>
+                    <input type="text" id="username" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Nhập tên đăng nhập" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Mật khẩu</label>
+                    <input type="password" id="password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Nhập mật khẩu" required>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Đăng Nhập
+                </button>
+            </form>
+
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                <h3 class="font-semibold text-blue-800 mb-2">Tài khoản demo:</h3>
+                <p class="text-sm text-blue-700">Admin: admin / admin123</p>
+                <p class="text-sm text-blue-700">Học viên: student1 / student123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden min-h-screen bg-gray-50">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center">
+                    <i class="fas fa-user-shield text-2xl text-blue-600 mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-800">Admin Dashboard</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-600">Xin chào, Admin</span>
+                    <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Đăng xuất
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex">
+            <!-- Sidebar -->
+            <aside class="w-64 bg-white shadow-sm min-h-screen">
+                <nav class="p-4">
+                    <ul class="space-y-2">
+                        <li><button onclick="showAdminSection('dashboard')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg transition-all"><i class="fas fa-tachometer-alt mr-3"></i>Tổng quan</button></li>
+                        <li><button onclick="showAdminSection('users')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg transition-all"><i class="fas fa-users mr-3"></i>Quản lý học viên</button></li>
+                        <li><button onclick="showAdminSection('documents')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg transition-all"><i class="fas fa-file-alt mr-3"></i>Tài liệu</button></li>
+                        <li><button onclick="showAdminSection('chat')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg transition-all"><i class="fas fa-comments mr-3"></i>Chat với học viên</button></li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="flex-1 p-6">
+                <!-- Dashboard Section -->
+                <div id="adminDashboardSection" class="admin-section">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Tổng quan hệ thống</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover transition-all">
+                            <div class="flex items-center">
+                                <div class="bg-blue-100 p-3 rounded-lg">
+                                    <i class="fas fa-users text-blue-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h3 class="text-sm font-medium text-gray-500">Học viên</h3>
+                                    <p id="totalUsers" class="text-2xl font-bold text-gray-900">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover transition-all">
+                            <div class="flex items-center">
+                                <div class="bg-green-100 p-3 rounded-lg">
+                                    <i class="fas fa-file-alt text-green-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h3 class="text-sm font-medium text-gray-500">Tài liệu</h3>
+                                    <p id="totalDocuments" class="text-2xl font-bold text-gray-900">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover transition-all">
+                            <div class="flex items-center">
+                                <div class="bg-yellow-100 p-3 rounded-lg">
+                                    <i class="fas fa-comments text-yellow-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h3 class="text-sm font-medium text-gray-500">Tin nhắn</h3>
+                                    <p id="totalMessages" class="text-2xl font-bold text-gray-900">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6 card-hover transition-all">
+                            <div class="flex items-center">
+                                <div class="bg-purple-100 p-3 rounded-lg">
+                                    <i class="fas fa-eye text-purple-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h3 class="text-sm font-medium text-gray-500">Lượt truy cập</h3>
+                                    <p class="text-2xl font-bold text-gray-900">156</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Thống kê hoạt động</h3>
+                        <div style="height: 400px;">
+                            <canvas id="activityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Management Section -->
+                <div id="adminUsersSection" class="admin-section hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Quản lý học viên</h2>
+                        <button onclick="openAddUserModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-plus mr-2"></i>Thêm học viên
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-4 border-b">
+                            <input type="text" id="userSearch" placeholder="Tìm kiếm học viên..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        <div id="usersList" class="divide-y divide-gray-200"></div>
+                    </div>
+                </div>
+
+                <!-- Documents Section -->
+                <div id="adminDocumentsSection" class="admin-section hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Quản lý tài liệu</h2>
+                        <button onclick="openAddDocumentModal()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-upload mr-2"></i>Thêm tài liệu
+                        </button>
+                    </div>
+
+                    <div id="documentsList" class="document-grid"></div>
+                </div>
+
+                <!-- Chat Section -->
+                <div id="adminChatSection" class="admin-section hidden">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Chat với học viên</h2>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-4">
+                            <h3 class="font-semibold text-gray-800 mb-4">Danh sách học viên</h3>
+                            <div id="chatUsersList" class="space-y-2"></div>
+                        </div>
+                        
+                        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm">
+                            <div class="p-4 border-b">
+                                <h3 id="chatHeader" class="font-semibold text-gray-800">Chọn học viên để chat</h3>
+                            </div>
+                            <div id="adminChatMessages" class="chat-messages p-4 space-y-3"></div>
+                            <div class="p-4 border-t">
+                                <div class="flex space-x-2">
+                                    <input type="text" id="adminMessageInput" placeholder="Nhập tin nhắn..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" disabled>
+                                    <button onclick="sendAdminMessage()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors" disabled>
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- User Portal -->
+    <div id="userPortal" class="hidden min-h-screen bg-gray-50">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center">
+                    <i class="fas fa-user-graduate text-2xl text-green-600 mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-800">Học viên Portal</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="userGreeting" class="text-gray-600"></span>
+                    <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Đăng xuất
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex">
+            <!-- Sidebar -->
+            <aside class="w-64 bg-white shadow-sm min-h-screen">
+                <nav class="p-4">
+                    <ul class="space-y-2">
+                        <li><button onclick="showUserSection('documents')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg transition-all"><i class="fas fa-book mr-3"></i>Tài liệu học tập</button></li>
+                        <li><button onclick="showUserSection('profile')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg transition-all"><i class="fas fa-user mr-3"></i>Thông tin cá nhân</button></li>
+                        <li><button onclick="showUserSection('chat')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg transition-all"><i class="fas fa-comments mr-3"></i>Chat với Admin</button></li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="flex-1 p-6">
+                <!-- Documents Section -->
+                <div id="userDocumentsSection" class="user-section">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Tài liệu học tập</h2>
+                    <div id="userDocumentsList" class="document-grid"></div>
+                </div>
+
+                <!-- Profile Section -->
+                <div id="userProfileSection" class="user-section hidden">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Thông tin cá nhân</h2>
+                    <div class="bg-white rounded-xl shadow-sm p-6 max-w-2xl">
+                        <form id="profileForm">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Họ và tên</label>
+                                    <input type="text" id="profileName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                    <input type="email" id="profileEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Số điện thoại</label>
+                                    <input type="tel" id="profilePhone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Khóa học</label>
+                                    <input type="text" id="profileCourse" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                            </div>
+                            <div class="mt-6">
+                                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors">
+                                    <i class="fas fa-save mr-2"></i>Cập nhật thông tin
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Chat Section -->
+                <div id="userChatSection" class="user-section hidden">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Chat với Admin</h2>
+                    
+                    <div class="bg-white rounded-xl shadow-sm max-w-4xl">
+                        <div class="p-4 border-b">
+                            <h3 class="font-semibold text-gray-800">Hỗ trợ học tập</h3>
+                        </div>
+                        <div id="userChatMessages" class="chat-messages p-4 space-y-3"></div>
+                        <div class="p-4 border-t">
+                            <div class="flex space-x-2">
+                                <input type="text" id="userMessageInput" placeholder="Nhập tin nhắn..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <button onclick="sendUserMessage()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Thêm học viên mới</h3>
+            <form id="addUserForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tên đăng nhập</label>
+                        <input type="text" id="newUsername" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mật khẩu</label>
+                        <input type="password" id="newPassword" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Họ và tên</label>
+                        <input type="text" id="newName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" id="newEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                    </div>
+                </div>
+                <div class="flex space-x-4 mt-6">
+                    <button type="button" onclick="closeAddUserModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 py-2 rounded-lg transition-colors">Hủy</button>
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg transition-colors">Thêm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Document Modal -->
+    <div id="addDocumentModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Thêm tài liệu</h3>
+            <form id="addDocumentForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tên tài liệu</label>
+                        <input type="text" id="docTitle" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mô tả</label>
+                        <textarea id="docDescription" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Loại tài liệu</label>
+                        <select id="docType" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="pdf">PDF</option>
+                            <option value="word">Word</option>
+                            <option value="powerpoint">PowerPoint</option>
+                            <option value="video">Video</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">File (Demo)</label>
+                        <input type="file" id="docFile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                </div>
+                <div class="flex space-x-4 mt-6">
+                    <button type="button" onclick="closeAddDocumentModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 py-2 rounded-lg transition-colors">Hủy</button>
+                    <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg transition-colors">Thêm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Initialize system
+        let currentUser = null;
+        let selectedChatUser = null;
+        let chatPolling = null;
+
+        // Initialize default data if not exists
+        function initializeSystem() {
+            if (!localStorage.getItem('lms_users')) {
+                const defaultUsers = [
+                    { username: 'admin', password: 'admin123', role: 'admin', name: 'Administrator' },
+                    { 
+                        username: 'student1', 
+                        password: 'student123', 
+                        role: 'student', 
+                        name: 'Nguyễn Văn A',
+                        email: 'student1@example.com',
+                        phone: '0123456789',
+                        course: 'Lập trình Web'
+                    }
+                ];
+                localStorage.setItem('lms_users', JSON.stringify(defaultUsers));
+            }
+
+            if (!localStorage.getItem('lms_documents')) {
+                const defaultDocuments = [
+                    {
+                        id: 1,
+                        title: 'Giáo trình HTML/CSS',
+                        description: 'Tài liệu học HTML và CSS cơ bản',
+                        type: 'pdf',
+                        uploadDate: new Date().toISOString(),
+                        uploadBy: 'admin'
+                    },
+                    {
+                        id: 2,
+                        title: 'JavaScript căn bản',
+                        description: 'Khóa học JavaScript từ cơ bản đến nâng cao',
+                        type: 'video',
+                        uploadDate: new Date().toISOString(),
+                        uploadBy: 'admin'
+                    }
+                ];
+                localStorage.setItem('lms_documents', JSON.stringify(defaultDocuments));
+            }
+
+            if (!localStorage.getItem('lms_messages')) {
+                localStorage.setItem('lms_messages', JSON.stringify([]));
+            }
+        }
+
+        // Authentication
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const users = JSON.parse(localStorage.getItem('lms_users') || '[]');
+            const user = users.find(u => u.username === username && u.password === password);
+            
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('lms_currentUser', JSON.stringify(user));
+                
+                document.getElementById('loginScreen').classList.add('hidden');
+                
+                if (user.role === 'admin') {
+                    document.getElementById('adminDashboard').classList.remove('hidden');
+                    loadAdminDashboard();
+                } else {
+                    document.getElementById('userPortal').classList.remove('hidden');
+                    loadUserPortal();
+                }
+                
+                startChatPolling();
+            } else {
+                alert('Tên đăng nhập hoặc mật khẩu không đúng!');
+            }
+        });
+
+        function logout() {
+            currentUser = null;
+            selectedChatUser = null;
+            localStorage.removeItem('lms_currentUser');
+            
+            if (chatPolling) {
+                clearInterval(chatPolling);
+                chatPolling = null;
+            }
+            
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('userPortal').classList.add('hidden');
+            
+            // Reset forms
+            document.getElementById('loginForm').reset();
+        }
+
+        // Admin functions
+        function loadAdminDashboard() {
+            updateDashboardStats();
+            loadAdminUsers();
+            loadAdminDocuments();
+            loadChatUsers();
+            createActivityChart();
+        }
+
+        function updateDashboardStats() {
+            const users = JSON.parse(localStorage.getItem('lms_users') || '[]');
+            const documents = JSON.parse(localStorage.getItem('lms_documents') || '[]');
+            const messages = JSON.parse(localStorage.getItem('lms_messages') || '[]');
+            
+            document.getElementById('totalUsers').textContent = users.filter(u => u.role === 'student').length;
+            document.getElementById('totalDocuments').textContent = documents.length;
+            document.getElementById('totalMessages').textContent = messages.length;
+        }
+
+        function createActivityChart() {
+            const ctx = document.getElementById('activityChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'],
+                    datasets: [{
+                        label: 'Lượt truy cập',
+                        data: [12, 19, 15, 25, 22, 18, 8],
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Tài liệu xem',
+                        data: [8, 12, 10, 15, 14, 11, 5],
+                        borderColor: 'rgb(16, 185, 129)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function showAdminSection(section) {
+            const sections = document.querySelectorAll('.admin-section');
+            sections.forEach(s => s.classList.add('hidden'));
+            document.getElementById('admin' + section.charAt(0).toUpperCase() + section.slice(1) + 'Section').classList.remove('hidden');
+        }
+
+        // User management
+        function loadAdminUsers() {
+            const users = JSON.parse(localStorage.getItem('lms_users') || '[]');
+            const students = users.filter(u => u.role === 'student');
+            const usersList = document.getElementById('usersList');
+            
+            usersList.innerHTML = students.map(user => `
+                <div class="p-4 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="bg-blue-100 p-3 rounded-full mr-4">
+                                <i class="fas fa-user text-blue-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-gray-800">${user.name}</h3>
+                                <p class="text-sm text-gray-600">@${user.username}</p>
+                                <p class="text-sm text-gray-600">${user.email || 'Chưa có email'}</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="editUser('${user.username}')" class="text-blue-600 hover:text-blue-800 p-2">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteUser('${user.username}')" class="text-red-600 hover:text-red-800 p-2">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openAddUserModal() {
+            document.getElementById('addUserModal').classList.remove('hidden');
+        }
+
+        function closeAddUserModal() {
+            document.getElementById('addUserModal').classList.add('hidden');
+            document.getElementById('addUserForm').reset();
+        }
+
+        document.getElementById('addUserForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const users = JSON.parse(localStorage.getItem('lms_users') || '[]');
+            const newUser = {
+                username: document.getElementById('newUsername').value,
+                password: document.getElementById('newPassword').value,
+                name: document.getElementById('newName').value,
+                email: document.getElementById('newEmail').value,
+                role: 'student'
+            };
+            
+            if (users.find(u => u.username === newUser.username)) {
+                alert('Tên đăng nhập đã tồn tại!');
+                return;
+            }
+            
+            users.push(newUser);
+            localStorage.setItem('lms_users', JSON.stringify(users));
+            
+            closeAddUserModal();
+            loadAdminUsers();
+            loadChatUsers();
+            updateDashboardStats();
+            
+            alert('Thêm học viên thành công!');
+        });
+
+        function deleteUser(username) {
+            if (confirm('Bạn có chắc muốn xóa học viên này?')) {
+                let users = JSON.parse(localStorage.getItem('lms_users') || '[]');
+                users = users.filter(u => u.username !== username);
+                localStorage.setItem('lms_users', JSON.stringify(users));
+                loadAdminUsers();
+                loadChatUsers();
+                updateDashboardStats();
+            }
+        }
+
+        // Document management
+        function loadAdminDocuments() {
+            const documents = JSON.parse(localStorage.getItem('lms_documents') || '[]');
+            const documentsList = document.getElementById('documentsList');
+            
+            documentsList.innerHTML = documents.map(doc => `
+                <div class="bg-white rounded-xl shadow-sm p-6 card-hover transition-all">
+                    <div class="flex items-center mb-4">
+                        <div class="bg-${getDocTypeColor(doc.type)}-100 p-3 rounded-lg mr-4">
+                            <i class="fas fa-${getDocTypeIcon(doc.type)} text-${getDocTypeColor(doc.type)}-600 text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-gray-800">${doc.title}</h3>
+                            <p class="text-sm text-gray-600">${doc.description}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pt-4 border-t">
+                        <span class="text-sm text-gray-500">${new Date(doc.uploadDate).toLocaleDateString('vi-VN')}</span>
+                        <button onclick="deleteDocument(${doc.id})" class="text-red-600 hover:text-red-800">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadUserDocuments() {
+            const documents = JSON.parse(localStorage.getItem('lms_documents') || '[]');
+            const documentsList = document.getElementById('userDocumentsList');
+            
+            documentsList.innerHTML = documents.map(doc => `
+                <div class="bg-white rounded-xl shadow-sm p-6 card-hover transition-all">
+                    <div class="flex items-center mb-4">
+                        <div class="bg-${getDocTypeColor(doc.type)}-100 p-3 rounded-lg mr-4">
+                            <i class="fas fa-${getDocTypeIcon(doc.type)} text-${getDocTypeColor(doc.type)}-600 text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-gray-800">${doc.title}</h3>
+                            <p class="text-sm text-gray-600">${doc.description}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pt-4 border-t">
+                        <span class="text-sm text-gray-500">${new Date(doc.uploadDate).toLocaleDateString('vi-VN')}</span>
+                        <button onclick="viewDocument(${doc.id})" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-eye mr-2"></i>Xem
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getDocTypeIcon(type) {
+            const icons = {
+                'pdf': 'file-pdf',
+                'word': 'file-word',
+                'powerpoint': 'file-powerpoint',
+                'video': 'play-circle'
+            };
+            return icons[type] || 'file';
+        }
+
+        function getDocTypeColor(type) {
+            const colors = {
+                'pdf': 'red',
+                'word': 'blue',
+                'powerpoint': 'orange',
+                'video': 'purple'
+            };
+            return colors[type] || 'gray';
+        }
+
+        function openAddDocumentModal() {
+            document.getElementById('addDocumentModal').classList.remove('hidden');
+        }
+
+        function closeAddDocumentModal() {
+            document.getElementById('addDocumentModal').classList.add('hidden');
+            document.getElementById('addDocumentForm').reset();
+        }
+
+        document.getElementById('addDocumentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const documents = JSON.parse(localStorage.getItem('lms_documents') || '[]');
+            const newDoc = {
+                id: Date.now(),
+                title: document.getElementById('docTitle').value,
+                description: document.getElementById('docDescription').value,
+                type: document.getElementById('docType').value,
+                uploadDate: new Date().toISOString(),
+                uploadBy: currentUser.username
+            };
+            
+            documents.push(newDoc);
+            localStorage.setItem('lms_documents', JSON.stringify(documents));
+            
+            closeAddDocumentModal();
+            loadAdminDocuments();
+            updateDashboardStats();
+            
+            alert('Thêm tài liệu thành công!');
+        });
+
+        function deleteDocument(id) {
+            if (confirm('Bạn có chắc muốn xóa tài liệu này?')) {
+                let documents = JSON.parse(localStorage.getItem('lms_documents') || '[]');
+                documents = documents.filter(doc => doc.id !== id);
+                localStorage.setItem('lms_documents', JSON.stringify(documents));
+                loadAdminDocuments();
+                updateDashboardStats();
+            }
+        }
+
+        function viewDocument(id) {
+            const documents = JSON.parse(localStorage.getItem('lms_documents') || '[]');
+            const doc = documents.find(d => d.id === id);
+            if (doc) {
+                alert(`Đang mở tài liệu: ${doc.title}\n(Đây là demo - trong thực tế sẽ mở file hoặc trình xem tài liệu)`);
+            }
+        }
+
+        // Chat functionality
+        function loadChatUsers() {
+            const users = JSON.parse(localStorage.getItem('lms_users') || '[]');
+            const students = users.filter(u => u.role === 'student');
+            const chatUsersList = document.getElementById('chatUsersList');
+            
+            chatUsersList.innerHTML = students.map(user => `
+                <div onclick="selectChatUser('${user.username}')" class="p-3 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors ${selectedChatUser === user.username ? 'bg-blue-100' : ''}">
+                    <div class="flex items-center">
+                        <div class="bg-green-100 p-2 rounded-full mr-3">
+                            <i class="fas fa-user text-green-600"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-gray-800">${user.name}</h4>
+                            <p class="text-sm text-gray-600">@${user.username}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectChatUser(username) {
+            selectedChatUser = username;
+            const users = JSON.parse(localStorage.getItem('lms_users') || '[]');
+            const user = users.find(u => u.username === username);
+            
+            document.getElementById('chatHeader').textContent = `Chat với ${user.name}`;
+            document.getElementById('adminMessageInput').disabled = false;
+            document.querySelector('#adminChatSection button').disabled = false;
+            
+            loadChatUsers();
+            loadAdminChatMessages();
+        }
+
+        function loadAdminChatMessages() {
+            if (!selectedChatUser) return;
+            
+            const messages = JSON.parse(localStorage.getItem('lms_messages') || '[]');
+            const chatMessages = messages.filter(m => 
+                (m.from === currentUser.username && m.to === selectedChatUser) ||
+                (m.from === selectedChatUser && m.to === currentUser.username)
+            );
+            
+            const messagesContainer = document.getElementById('adminChatMessages');
+            messagesContainer.innerHTML = chatMessages.map(msg => `
+                <div class="flex ${msg.from === currentUser.username ? 'justify-end' : 'justify-start'}">
+                    <div class="message-bubble px-4 py-2 rounded-lg text-white ${msg.from === currentUser.username ? 'admin-message' : 'user-message'}">
+                        <p>${msg.message}</p>
+                        <p class="text-xs opacity-75 mt-1">${new Date(msg.timestamp).toLocaleTimeString('vi-VN')}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function sendAdminMessage() {
+            if (!selectedChatUser) return;
+            
+            const input = document.getElementById('adminMessageInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                const messages = JSON.parse(localStorage.getItem('lms_messages') || '[]');
+                messages.push({
+                    from: currentUser.username,
+                    to: selectedChatUser,
+                    message: message,
+                    timestamp: new Date().toISOString()
+                });
+                
+                localStorage.setItem('lms_messages', JSON.stringify(messages));
+                input.value = '';
+                loadAdminChatMessages();
+                updateDashboardStats();
+            }
+        }
+
+        document.getElementById('adminMessageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendAdminMessage();
+            }
+        });
+
+        // User portal functions
+        function loadUserPortal() {
+            document.getElementById('userGreeting').textContent = `Xin chào, ${currentUser.name}`;
+            loadUserDocuments();
+            loadUserProfile();
+            loadUserChatMessages();
+        }
+
+        function showUserSection(section) {
+            const sections = document.querySelectorAll('.user-section');
+            sections.forEach(s => s.classList.add('hidden'));
+            document.getElementById('user' + section.charAt(0).toUpperCase() + section.slice(1) + 'Section').classList.remove('hidden');
+        }
+
+        function loadUserProfile() {
+            document.getElementById('profileName').value = currentUser.name || '';
+            document.getElementById('profileEmail').value = currentUser.email || '';
+            document.getElementById('profilePhone').value = currentUser.phone || '';
+            document.getElementById('profileCourse').value = currentUser.course || '';
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const users = JSON.parse(localStorage.getItem('lms_users') || '[]');
+            const userIndex = users.findIndex(u => u.username === currentUser.username);
+            
+            if (userIndex !== -1) {
+                users[userIndex].name = document.getElementById('profileName').value;
+                users[userIndex].email = document.getElementById('profileEmail').value;
+                users[userIndex].phone = document.getElementById('profilePhone').value;
+                users[userIndex].course = document.getElementById('profileCourse').value;
+                
+                localStorage.setItem('lms_users', JSON.stringify(users));
+                currentUser = users[userIndex];
+                localStorage.setItem('lms_currentUser', JSON.stringify(currentUser));
+                
+                document.getElementById('userGreeting').textContent = `Xin chào, ${currentUser.name}`;
+                alert('Cập nhật thông tin thành công!');
+            }
+        });
+
+        function loadUserChatMessages() {
+            const messages = JSON.parse(localStorage.getItem('lms_messages') || '[]');
+            const chatMessages = messages.filter(m => 
+                (m.from === currentUser.username && m.to === 'admin') ||
+                (m.from === 'admin' && m.to === currentUser.username)
+            );
+            
+            const messagesContainer = document.getElementById('userChatMessages');
+            messagesContainer.innerHTML = chatMessages.map(msg => `
+                <div class="flex ${msg.from === currentUser.username ? 'justify-end' : 'justify-start'}">
+                    <div class="message-bubble px-4 py-2 rounded-lg text-white ${msg.from === currentUser.username ? 'user-message' : 'admin-message'}">
+                        <p>${msg.message}</p>
+                        <p class="text-xs opacity-75 mt-1">${new Date(msg.timestamp).toLocaleTimeString('vi-VN')}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function sendUserMessage() {
+            const input = document.getElementById('userMessageInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                const messages = JSON.parse(localStorage.getItem('lms_messages') || '[]');
+                messages.push({
+                    from: currentUser.username,
+                    to: 'admin',
+                    message: message,
+                    timestamp: new Date().toISOString()
+                });
+                
+                localStorage.setItem('lms_messages', JSON.stringify(messages));
+                input.value = '';
+                loadUserChatMessages();
+            }
+        }
+
+        document.getElementById('userMessageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendUserMessage();
+            }
+        });
+
+        // Chat polling for real-time updates
+        function startChatPolling() {
+            chatPolling = setInterval(() => {
+                if (currentUser) {
+                    if (currentUser.role === 'admin' && selectedChatUser) {
+                        loadAdminChatMessages();
+                    } else if (currentUser.role === 'student') {
+                        loadUserChatMessages();
+                    }
+                }
+            }, 3000);
+        }
+
+        // Search functionality
+        document.getElementById('userSearch').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const userItems = document.querySelectorAll('#usersList > div');
+            
+            userItems.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(searchTerm) ? 'block' : 'none';
+            });
+        });
+
+        // Initialize system on load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSystem();
+            
+            // Check if user is already logged in
+            const savedUser = localStorage.getItem('lms_currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('loginScreen').classList.add('hidden');
+                
+                if (currentUser.role === 'admin') {
+                    document.getElementById('adminDashboard').classList.remove('hidden');
+                    loadAdminDashboard();
+                } else {
+                    document.getElementById('userPortal').classList.remove('hidden');
+                    loadUserPortal();
+                }
+                
+                startChatPolling();
+            }
+        });
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"rayId":"973f70392977e666","serverTiming":{"name":{"cfExtPri":true,"cfEdge":true,"cfOrigin":true,"cfL4":true,"cfSpeedBrain":true,"cfCacheStatus":true}},"version":"2025.8.0","token":"4edd5f8ec12a48cfa682ab8261b80a79"}' crossorigin="anonymous"></script>
+</body>
+</html>
+    <script id="html_badge_script1">
+        window.__genspark_remove_badge_link = "https://www.genspark.ai/api/html_badge/" +
+            "remove_badge?token=To%2FBnjzloZ3UfQdcSaYfDu9vunI7daGDmmgQ7ULLIV4iHW6aPjkGfawYSMIgwRi1j4VbM7XXbKiX%2Btw0AkWYCMoDciAaqOMBtL%2Bkwc2b7sr%2BE8xQbYqVCWoRGJxrkObx2eCkpI4QP9PT0W2v229tAGP1TgPyzZ5O0PNR0zhhyvdeupAN8mpdkuEtMIli1OfNujK0T9e%2FfoClX%2Bm%2FJOV6%2F2JAJAM%2F78knZl5MWvf7350vZ3gPYxQemQ2NRfPMbBCCFQd1Y38QIGXWNuUCDI07eQ5i9O6qZ84EEudC5JBGWe1j4DbKICCzuA2LfAa9Kz%2BCqXDOTCVXiDwbSsF74b58%2FGtuw5MRAUjhhTf5AjP6%2Fg07eKLTgGnBO1c76jRacFCiiIEUgs%2Bp2Msa0rQJlcP3yXJVY177%2FACK2zcnj%2ByXtyEqfoNiNf6h04LgZz3QV6qH%2BUe1G7UyrU33s1QLAIT8As35Ur679sex%2FhJnkQvccxAsaKd5CK8GeBYSY7Jh003jxcj2ZV34sfnPI1oQJHigDZ53eU3D8Y9r9Mi2sl%2BtPh4%3D";
+        window.__genspark_locale = "en-US";
+        window.__genspark_token = "To/BnjzloZ3UfQdcSaYfDu9vunI7daGDmmgQ7ULLIV4iHW6aPjkGfawYSMIgwRi1j4VbM7XXbKiX+tw0AkWYCMoDciAaqOMBtL+kwc2b7sr+E8xQbYqVCWoRGJxrkObx2eCkpI4QP9PT0W2v229tAGP1TgPyzZ5O0PNR0zhhyvdeupAN8mpdkuEtMIli1OfNujK0T9e/foClX+m/JOV6/2JAJAM/78knZl5MWvf7350vZ3gPYxQemQ2NRfPMbBCCFQd1Y38QIGXWNuUCDI07eQ5i9O6qZ84EEudC5JBGWe1j4DbKICCzuA2LfAa9Kz+CqXDOTCVXiDwbSsF74b58/Gtuw5MRAUjhhTf5AjP6/g07eKLTgGnBO1c76jRacFCiiIEUgs+p2Msa0rQJlcP3yXJVY177/ACK2zcnj+yXtyEqfoNiNf6h04LgZz3QV6qH+Ue1G7UyrU33s1QLAIT8As35Ur679sex/hJnkQvccxAsaKd5CK8GeBYSY7Jh003jxcj2ZV34sfnPI1oQJHigDZ53eU3D8Y9r9Mi2sl+tPh4=";
+    </script>
+    
+    <script id="html_notice_dialog_script" src="https://www.genspark.ai/notice_dialog.js"></script>
+    
